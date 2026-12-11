@@ -157,7 +157,7 @@ every routing pair present (`the_keyboard_cursor_reaches_and_operates_every_rout
 ## `editor`, `params`, `routes` and `telemetry` are public
 
 They are `pub` (with `Section`, `SECTIONS`, `title()` and the card grouping), permanently, so the
-layout lab (`apps/mxm-layout-lab`, in the private archive) draws **these real cards** rather than copies ([NOTES.md](NOTES.md#editor-params-routes-and-telemetry-are-public)).
+layout lab draws **these real cards** rather than copies ([NOTES.md](NOTES.md#editor-params-routes-and-telemetry-are-public)).
 
 ## Activation refuses a rate the DSP cannot hold
 

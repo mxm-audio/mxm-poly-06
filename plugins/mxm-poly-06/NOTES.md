@@ -271,9 +271,8 @@ asks: at defaults, and with every routing pair present, which is what paints eve
 ## `editor`, `params`, `routes` and `telemetry` are public
 
 They are `pub`, with the `Section` enum, its `SECTIONS`, `title()` and the card grouping the flow
-reads, so `apps/mxm-layout-lab` (`apps/mxm-layout-lab/AGENTS.md` in the private archive)
-can draw **these real cards** on its bench instead of copying the section code, which would then
-drift.
+reads, so the layout lab can draw **these real cards** on its bench instead of copying the section
+code, which would then drift.
 
 It began as a branch-only change for that lab and **is now permanent**, because the reflowing layout
 the lab was built to judge shipped on 2026-09-04: the same section data that feeds

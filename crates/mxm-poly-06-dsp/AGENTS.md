@@ -11,8 +11,7 @@ schematic's order. Framework-free, so the whole thing is testable with `cargo te
 
 **The instrument is a six-voice polysynth with a built-in chorus**, architecture inspired by the
 Roland JUNO-106. `research:instruments/juno-106.md` and `research:effects/juno-chorus.md` are the
-research it rests on; `plans/plan-mxm-poly-06.md` (in the private archive) is the completed
-implementation record. Rationale, measurements and full test lists behind the rules below:
+research it rests on. Rationale, measurements and full test lists behind the rules below:
 [NOTES.md](NOTES.md).
 
 # Ownership

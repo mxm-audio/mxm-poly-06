@@ -45,9 +45,8 @@ pub const NAME: &str = plugin_name!();
 /// `plugin_name!` above: one line, one decision.
 pub const CLAP_ID: &str = concat!("dk.mxm.", plugin_name!());
 
-// Public for `apps/mxm-layout-lab` (in the private archive) on the `dynamic-layout` branch: the
-// lab draws these real cards outside a host. Nothing else about them changes, and the shipped
-// cdylib is unaffected.
+// Public for the layout lab on the `dynamic-layout` branch: the lab draws these real cards
+// outside a host. Nothing else about them changes, and the shipped cdylib is unaffected.
 pub mod editor;
 pub mod params;
 pub mod preset;
