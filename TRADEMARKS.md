@@ -7,6 +7,11 @@ The code in this repository is free software under the GNU General Public Licens
 later (`LICENSE`). That licence covers the code. **It grants no rights to the MXM name or logo**
 (GPL-3.0 §7(e) allows exactly this).
 
+## Other makers' names
+
+JUNO-106 and SH-101 are trademarks of Roland Corporation, which is not affiliated with mxm and does
+not endorse this product; they are used only to describe the instruments that inspired this design.
+
 ## What you may do
 
 - Build, use, change and redistribute this code, and binaries you build from it, under the GPL.

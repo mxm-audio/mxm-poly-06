@@ -27,5 +27,8 @@ GPL-3.0-or-later — see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md). The 
 name and logo are trademarks; [`TRADEMARKS.md`](TRADEMARKS.md) says how they may be used. VST is a
 registered trademark of Steinberg Media Technologies GmbH.
 
+JUNO-106 and SH-101 are trademarks of Roland Corporation, which is not affiliated with mxm and does
+not endorse this product; they are used only to describe the instruments that inspired this design.
+
 Contributions are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md). How the repository is
 organised, and the rules each part keeps, are in [`AGENTS.md`](AGENTS.md).
