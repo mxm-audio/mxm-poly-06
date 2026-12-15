@@ -31,7 +31,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::Ui;
-use mxm_ui::space::SPACE_5;
+use mxm_ui::space::GUTTER;
 use mxm_ui::theme::Tokens;
 use nice_plug::context::gui::GuiContext;
 use nice_plug::prelude::*;
@@ -41,7 +41,7 @@ use crate::telemetry::Telemetry;
 
 /// The size the editor **opens** at — **derived, not chosen**: the quarter-4K budget hugged around
 /// every page, which `tests::the_opening_size_is_the_budget_hugged` holds.
-const REFERENCE: (u32, u32) = (1606, 670);
+const REFERENCE: (u32, u32) = (1406, 570);
 
 /// The six cards — brief §10's seven sections, the amplifier and the chorus after it as one —
 /// **in sequence**.
@@ -263,7 +263,7 @@ pub fn panel(
         .frame(
             egui::Frame::new()
                 .fill(tokens.canvas)
-                .inner_margin(egui::Margin::same(SPACE_5 as i8)),
+                .inner_margin(egui::Margin::same(GUTTER as i8)),
         )
         .show(ui, |ui| {
             if *view == mxm_ui::paging::PARAMETERS {
@@ -736,7 +736,7 @@ mod tests {
             .iter()
             .map(egui::Rect::bottom)
             .fold(0.0_f32, f32::max)
-            + SPACE_5
+            + GUTTER
     }
 
     /// **The size the editor opens at, measured rather than guessed.** The window resizes now, so

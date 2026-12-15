@@ -190,12 +190,17 @@ fn display(key: Leaf, min_width: f32, height: f32) -> Node<Leaf> {
 /// and mxm-mono-00's `plugins/mxm-mono-00/AGENTS.md`. The rows and the `‹ modulate ›` menu come
 /// from `mxm_modulation_params`, so every editor in the collection draws this the same way.
 fn routes(ui: &Ui, params: &MxmPoly06Params, target: usize) -> Node<Leaf> {
+    pad(SPACE_3, more_routes(ui, params, target))
+}
+
+/// A target's routes under another's: the body's own rhythm, so a run of them reads as one list.
+fn more_routes(ui: &Ui, params: &MxmPoly06Params, target: usize) -> Node<Leaf> {
     let size = mxm_modulation_params::ui::stack_size(
         ui,
         TARGET_NAMES[target],
         &params.routes.each()[target].routes(target),
     );
-    pad(SPACE_3, display(Leaf::Routes(target), size.x, size.y))
+    display(Leaf::Routes(target), size.x, size.y)
 }
 
 /// Card `section`'s body, as a tree.
@@ -252,7 +257,7 @@ fn body(ui: &Ui, section: Section, params: &MxmPoly06Params, spare: f32) -> Node
             // 2026-09-25, the owner's to overrule): pulse width, sub and noise as one fader row.
             pad(SPACE_3, faders(ui, params, &["pulsewidth", "sub", "noise"])),
             routes(ui, params, target::PITCH),
-            routes(ui, params, target::PULSE_WIDTH),
+            more_routes(ui, params, target::PULSE_WIDTH),
         ]),
         // The global HPF and the per-voice lowpass, drawn as one response. The HPF first, because
         // it is first in the chain a chord goes through — and because its bottom position is a
