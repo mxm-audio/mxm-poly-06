@@ -498,20 +498,26 @@ mod tests {
         }
     }
 
-    /// Every parameter the panel should draw: the cards' own, and a presence and an amount for
-    /// every route that is present.
-    fn drawn_ids(params: &MxmPoly06Params) -> Vec<&'static str> {
-        let mut ids: Vec<&'static str> = sections::all_parameters(params)
+    /// Every parameter the panel should draw: the cards' own, a presence and an amount for every
+    /// route that is present, and each target's `+` trigger while any source can still be added.
+    fn drawn_ids(params: &MxmPoly06Params) -> Vec<String> {
+        let mut ids: Vec<String> = sections::all_parameters(params)
             .iter()
-            .map(|bound| bound.id)
+            .map(|bound| bound.id.to_owned())
             .collect();
         for (t, group) in params.routes.each().into_iter().enumerate() {
+            let mut any_absent = false;
             for (s, present) in group.presences(t).into_iter().enumerate() {
                 if present {
                     let (amount, presence) = crate::routes::ROUTE_IDS[t][s];
-                    ids.push(amount);
-                    ids.push(presence);
+                    ids.push(amount.to_owned());
+                    ids.push(presence.to_owned());
+                } else {
+                    any_absent = true;
                 }
+            }
+            if any_absent {
+                ids.push(sections::modulate_key(t));
             }
         }
         ids
@@ -539,6 +545,7 @@ mod tests {
         let host = keyboard_checks::Recorder::default();
         let setter = ParamSetter::new(&host);
         let ids = drawn_ids(&params);
+        let id_refs: Vec<&str> = ids.iter().map(String::as_str).collect();
         let mut view = 0usize;
         let mut text_entry = HashMap::new();
         let mut presets = PresetUi::at(crate::preset::Library::at(None), &params);
@@ -546,7 +553,7 @@ mod tests {
         keyboard_checks::the_cursor_reaches_and_operates(
             egui::vec2(REFERENCE.0 as f32, REFERENCE.1 as f32),
             &test_items(),
-            keyboard_checks::Coverage::Exactly(&ids),
+            keyboard_checks::Coverage::Exactly(&id_refs),
             &REVEAL,
             &host,
             &mut |ui| {

@@ -136,14 +136,17 @@ catches a stale file. Init has no file ([NOTES.md § preset.rs](NOTES.md#presetr
 - Six `page_items` keys, the cards' positions in `SECTIONS`. The chorus is on the amplifier's card;
   the bend range and the wheel's vibrato are on the Voice card.
 - **The master `volume` is no card's**: an inline slider in the app bar under key 64
-  (`the_master_volume_is_drawn_once_in_the_app_bar`). Each target's routes are a stack under the
-  controls they move.
+  (`the_master_volume_is_drawn_once_in_the_app_bar`). Routing is added from each modulatable
+  control's tucked bare `+` trigger (`Pulse width`, `Cutoff`, `Level`) or compact chip (`Pitch +`),
+  and active routes appear in a bordered group at the bottom of the card (`active_stack`); an
+  unrouted target takes zero vertical space while its card reserves `route_min_width`.
 - The opening size is the quarter-4K budget hugged (`REFERENCE`, `the_opening_size_is_the_budget_hugged`);
   `MINIMUM` is set by the app bar (`the_app_bar_holds_in_the_minimum_window`) and exercised by
   `every_dynamic_page_fits_and_every_card_is_reachable`.
 - **Every card is a `mxm_ui::tree`, and every floor is computed**: `sections::card` describes each of
-  the six cards once; `page_items` passes the floor as the ceiling too. A route stack's floor is every
-  route revealed at its widest reading; the displays state their sizes in `visuals`.
+  the six cards once; `page_items` passes the floor as the ceiling too. Active route stacks state
+  their size (`active_stack_size`) while each card reserves `route_min_width`; the displays state
+  their sizes in `visuals`.
 - **A row that mixes knobs and switches is top-aligned, and each switch names the knob it sits
   beside.** `editor::tests::every_card_passes_the_tree_checks_in_every_state` runs the shared checks.
 - `src/telemetry.rs` is the **only** DSP → editor channel. The editor is what raised this crate's

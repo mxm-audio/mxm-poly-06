@@ -61,8 +61,10 @@ pub enum Leaf {
     Response,
     /// The six voices.
     Voices,
-    /// One routing target's stack.
+    /// One routing target's active stack.
     Routes(usize),
+    /// A compact `<panel>+` chip for a target with no dedicated control on its card.
+    ModChip(usize),
 }
 
 /// A stepped parameter's cells, **labelled by the parameter itself**: each its option's own
@@ -182,25 +184,67 @@ fn display(key: Leaf, min_width: f32, height: f32) -> Node<Leaf> {
     )
 }
 
-/// One target's routes, `SPACE_3` beneath the controls they move, as the shared stack states its
-/// size: its narrowest is every route revealed at its widest reading, its height the patch as it
-/// stands.
-///
-/// **Routing belongs under the thing it affects**, never in a detached footer — design system §7.4
-/// and mxm-mono-00's `plugins/mxm-mono-00/AGENTS.md`. The rows and the `‹ modulate ›` menu come
-/// from `mxm_modulation_params`, so every editor in the collection draws this the same way.
-fn routes(ui: &Ui, params: &MxmPoly06Params, target: usize) -> Node<Leaf> {
-    pad(SPACE_3, more_routes(ui, params, target))
+/// Active routes for `targets` on a card: unrouted targets take zero vertical space, while the
+/// card still reserves the route row's minimum width so adding one never widens the card.
+fn with_routes(
+    ui: &Ui,
+    params: &MxmPoly06Params,
+    mut body: Vec<Node<Leaf>>,
+    targets: &[usize],
+) -> Node<Leaf> {
+    let mut first = true;
+    for &target in targets {
+        let target_routes = params.routes.each()[target].routes(target);
+        if target_routes
+            .iter()
+            .any(mxm_modulation_params::Route::is_present)
+        {
+            let size = mxm_modulation_params::ui::active_stack_size(
+                ui,
+                TARGET_NAMES[target],
+                &target_routes,
+            );
+            let node = display(Leaf::Routes(target), size.x, size.y);
+            body.push(if first { pad(SPACE_3, node) } else { node });
+            first = false;
+        }
+    }
+    let route_floor = targets
+        .iter()
+        .map(|&target| {
+            mxm_modulation_params::ui::route_min_width(
+                ui,
+                TARGET_NAMES[target],
+                &params.routes.each()[target].routes(target),
+            )
+        })
+        .fold(0.0_f32, f32::max);
+    if route_floor > 0.0 {
+        tree::reserve(stack(body), vec![Node::Space(egui::vec2(route_floor, 0.0))])
+    } else {
+        stack(body)
+    }
 }
 
-/// A target's routes under another's: the body's own rhythm, so a run of them reads as one list.
-fn more_routes(ui: &Ui, params: &MxmPoly06Params, target: usize) -> Node<Leaf> {
-    let size = mxm_modulation_params::ui::stack_size(
-        ui,
-        TARGET_NAMES[target],
-        &params.routes.each()[target].routes(target),
-    );
-    display(Leaf::Routes(target), size.x, size.y)
+/// The modulation target whose tucked `+` lives on knob `id`, if any.
+fn knob_target(id: &str) -> Option<usize> {
+    match id {
+        "cutoff" => Some(target::CUTOFF),
+        "level" => Some(target::AMPLITUDE),
+        _ => None,
+    }
+}
+
+/// The modulation target whose tucked `+` lives on vertical fader `id`, if any.
+fn fader_target(id: &str) -> Option<usize> {
+    match id {
+        "pulsewidth" => Some(target::PULSE_WIDTH),
+        _ => None,
+    }
+}
+
+pub(crate) fn modulate_key(target: usize) -> String {
+    format!("modulate {}", TARGET_NAMES[target].to_lowercase())
 }
 
 /// Card `section`'s body, as a tree.
@@ -221,64 +265,77 @@ fn body(ui: &Ui, section: Section, params: &MxmPoly06Params, spare: f32) -> Node
         // 2026-09-23) have the same shape as the segmented switch beside them — a label, then the
         // control — `SPACE_2` apart. The PWM slider's LFO mode is the pulse-width route below, and
         // the DCO's LFO slider the pitch route: routing belongs beneath the control it moves.
-        Section::Oscillator => stack(vec![
-            row_gap(
-                gap,
-                vec![
-                    switch(params, "range", None),
-                    pad_all(
-                        0.0,
-                        SPACE_3,
-                        0.0,
-                        stack_gap(
-                            SPACE_2,
-                            vec![
-                                leaf(
-                                    Leaf::Label(WAVEFORM),
-                                    Kind::Text {
-                                        text: WAVEFORM.to_owned(),
-                                        font: Font::Body,
-                                        flow: Flow::Line,
-                                    },
-                                ),
-                                row_gap(
-                                    gap + SPACE_2,
-                                    vec![
-                                        leaf(Leaf::Wave("saw"), Kind::PictureToggle),
-                                        leaf(Leaf::Wave("pulse"), Kind::PictureToggle),
-                                    ],
-                                ),
-                            ],
+        Section::Oscillator => with_routes(
+            ui,
+            params,
+            vec![
+                row_gap(
+                    gap,
+                    vec![
+                        switch(params, "range", None),
+                        pad_all(
+                            0.0,
+                            SPACE_3,
+                            0.0,
+                            stack_gap(
+                                SPACE_2,
+                                vec![
+                                    leaf(
+                                        Leaf::Label(WAVEFORM),
+                                        Kind::Text {
+                                            text: WAVEFORM.to_owned(),
+                                            font: Font::Body,
+                                            flow: Flow::Line,
+                                        },
+                                    ),
+                                    row_gap(
+                                        gap + SPACE_2,
+                                        vec![
+                                            leaf(Leaf::Wave("saw"), Kind::PictureToggle),
+                                            leaf(Leaf::Wave("pulse"), Kind::PictureToggle),
+                                        ],
+                                    ),
+                                ],
+                            ),
                         ),
-                    ),
-                ],
-            ),
-            // The source's DCO sliders (R2's call on the owner's *"poly-06 is an obvious choice"*,
-            // 2026-09-25, the owner's to overrule): pulse width, sub and noise as one fader row.
-            pad(SPACE_3, faders(ui, params, &["pulsewidth", "sub", "noise"])),
-            routes(ui, params, target::PITCH),
-            more_routes(ui, params, target::PULSE_WIDTH),
-        ]),
+                    ],
+                ),
+                // The source's DCO sliders (R2's call on the owner's *"poly-06 is an obvious choice"*,
+                // 2026-09-25, the owner's to overrule): pulse width, sub and noise as one fader row.
+                pad(SPACE_3, faders(ui, params, &["pulsewidth", "sub", "noise"])),
+                leaf(
+                    Leaf::ModChip(target::PITCH),
+                    Kind::ModChip {
+                        label: TARGET_NAMES[target::PITCH].to_owned(),
+                    },
+                ),
+            ],
+            &[target::PITCH, target::PULSE_WIDTH],
+        ),
         // The global HPF and the per-voice lowpass, drawn as one response. The HPF first, because
         // it is first in the chain a chord goes through — and because its bottom position is a
         // boost, which the curve below is there to show. The envelope's polarity is its route's
         // sign now.
-        Section::Filter => stack(vec![
-            switch(params, "hpf", None),
-            pad(
-                SPACE_3,
-                display(
-                    Leaf::Response,
-                    visuals::RESPONSE_MIN_WIDTH,
-                    visuals::HEIGHT + spare,
+        Section::Filter => with_routes(
+            ui,
+            params,
+            vec![
+                switch(params, "hpf", None),
+                pad(
+                    SPACE_3,
+                    display(
+                        Leaf::Response,
+                        visuals::RESPONSE_MIN_WIDTH,
+                        visuals::HEIGHT + spare,
+                    ),
                 ),
-            ),
-            pad(
-                SPACE_3,
-                knobs(ui, params, &[("cutoff", PRIMARY), ("resonance", PRIMARY)]),
-            ),
-            routes(ui, params, target::CUTOFF),
-        ]),
+                pad(
+                    SPACE_3,
+                    knobs(ui, params, &[("cutoff", PRIMARY), ("resonance", PRIMARY)]),
+                ),
+            ],
+            &[target::CUTOFF],
+        ),
         // The one envelope, shared by the filter and the amplifier.
         Section::Envelope => stack(vec![faders(
             ui,
@@ -289,17 +346,21 @@ fn body(ui: &Ui, section: Section, params: &MxmPoly06Params, spare: f32) -> Node
         // chorus is on this card** (R2's call, the owner's to overrule): hugged, it was one switch
         // alone, and the level here is what drives it. No caption of its own: the one fact worth
         // saying — that the rate is all a mode changes — is the control's own tooltip.
-        Section::Amplifier => stack(vec![
-            row_gap(
-                gap,
-                vec![
-                    knobs(ui, params, &[("level", STANDARD)]),
-                    pad_all(0.0, SPACE_3, 0.0, switch(params, "vcamode", Some(STANDARD))),
-                ],
-            ),
-            routes(ui, params, target::AMPLITUDE),
-            pad(SPACE_3, switch(params, "chorus", None)),
-        ]),
+        Section::Amplifier => with_routes(
+            ui,
+            params,
+            vec![
+                row_gap(
+                    gap,
+                    vec![
+                        knobs(ui, params, &[("level", STANDARD)]),
+                        pad_all(0.0, SPACE_3, 0.0, switch(params, "vcamode", Some(STANDARD))),
+                    ],
+                ),
+                pad(SPACE_3, switch(params, "chorus", None)),
+            ],
+            &[target::AMPLITUDE],
+        ),
         // One LFO, for every voice at once. The rate's tempo sync is the quarter note beside it
         // (`plans/plan-tempo-sync-controls.md`).
         Section::Lfo => stack(vec![row_gap(
@@ -425,6 +486,21 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: egui::Rect, live: 
                 ),
                 None => bound.knob(ui, tokens, setter, size, rect.width(), live.text_entry),
             }
+            if live.text_entry.get(id).and_then(Option::as_ref).is_none()
+                && let Some(target) = knob_target(id)
+            {
+                let name = TARGET_NAMES[target];
+                mxm_modulation_params::ui::trigger_on_knob(
+                    ui,
+                    tokens,
+                    rect,
+                    size,
+                    &modulate_key(target),
+                    name,
+                    &params.routes.each()[target].routes(target),
+                    setter,
+                );
+            }
         }
         Leaf::Picture(id) => {
             super::binding::sync_picture(ui, tokens, id, binding_for(id, params).param, setter);
@@ -440,6 +516,20 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: egui::Rect, live: 
                 rect.width(),
                 mxm_ui::control::FADER_HEIGHT,
             );
+            if live.text_entry.get(id).and_then(Option::as_ref).is_none()
+                && let Some(target) = fader_target(id)
+            {
+                let name = TARGET_NAMES[target];
+                mxm_modulation_params::ui::trigger_on_fader(
+                    ui,
+                    tokens,
+                    rect,
+                    &modulate_key(target),
+                    name,
+                    &params.routes.each()[target].routes(target),
+                    setter,
+                );
+            }
         }
         Leaf::Switch(id, beside) => {
             let bound = binding_for(id, params);
@@ -487,7 +577,7 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: egui::Rect, live: 
         Leaf::Routes(target) => {
             let group = params.routes.each()[target];
             let entry = live.text_entry.entry("routes").or_default();
-            mxm_modulation_params::ui::stack(
+            mxm_modulation_params::ui::active_stack(
                 ui,
                 tokens,
                 TARGET_NAMES[target],
@@ -495,6 +585,18 @@ pub fn paint(ui: &mut Ui, tokens: &Tokens, leaf: &Leaf, rect: egui::Rect, live: 
                 TARGET_NAMES[target],
                 &group.routes(target),
                 entry,
+                setter,
+            );
+        }
+        Leaf::ModChip(target) => {
+            let name = TARGET_NAMES[target];
+            mxm_modulation_params::ui::chip(
+                ui,
+                tokens,
+                &modulate_key(target),
+                name,
+                name,
+                &params.routes.each()[target].routes(target),
                 setter,
             );
         }
